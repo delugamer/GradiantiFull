@@ -426,7 +426,6 @@ protected:
         menu->setPosition({0, 0});
         m_mainLayer->addChild(menu);
 
-        // Idioma ES / EN
         m_langLabel = CCLabelBMFont::create("Idioma: Espanol", "goldFont.fnt");
         m_langLabel->setScale(0.45f);
         m_langLabel->setPosition({125.f, winSize.height - 62.f});
@@ -437,7 +436,6 @@ protected:
         langBtn->setPosition({295.f, winSize.height - 62.f});
         menu->addChild(langBtn);
 
-        // Separacion RandomFill
         m_spacingLabel = CCLabelBMFont::create("Separacion: 30", "bigFont.fnt");
         m_spacingLabel->setScale(0.42f);
         m_spacingLabel->setPosition({130.f, winSize.height - 102.f});
@@ -453,7 +451,6 @@ protected:
         spPlus->setPosition({305.f, winSize.height - 102.f});
         menu->addChild(spPlus);
 
-        // Max objetos RandomFill
         m_countLabel = CCLabelBMFont::create("Max Objetos: 60", "bigFont.fnt");
         m_countLabel->setScale(0.42f);
         m_countLabel->setPosition({130.f, winSize.height - 138.f});
@@ -469,7 +466,6 @@ protected:
         ctPlus->setPosition({305.f, winSize.height - 138.f});
         menu->addChild(ctPlus);
 
-        // Snap a cuadrícula
         m_gridToggle = CCMenuItemToggler::createWithStandardSprites(this, menu_selector(ArtemisSettingsPopup::onToggleGrid), 0.7f);
         m_gridToggle->setPosition({55.f, winSize.height - 174.f});
         menu->addChild(m_gridToggle);
@@ -480,7 +476,6 @@ protected:
         gridLbl->setPosition({75.f, winSize.height - 174.f});
         m_mainLayer->addChild(gridLbl);
 
-        // Centrar area en camara
         m_centerToggle = CCMenuItemToggler::createWithStandardSprites(this, menu_selector(ArtemisSettingsPopup::onToggleCenter), 0.7f);
         m_centerToggle->setPosition({215.f, winSize.height - 174.f});
         menu->addChild(m_centerToggle);
@@ -631,7 +626,6 @@ protected:
             if (h.isOk() && h.unwrap() >= 30.0f) m_areaHeight = h.unwrap();
         }
 
-        // Normalizar pesos segun el % de cada objeto seleccionado
         float totalWeight = 0.0f;
         for (auto const& e : g_rfEntries) {
             totalWeight += std::max(0.0f, e.percent);
@@ -691,7 +685,6 @@ protected:
         menu->setPosition({0, 0});
         m_mainLayer->addChild(menu);
 
-        // Previsualizacion a la izquierda
         auto prevBg = CCScale9Sprite::create("square02b_001.png");
         prevBg->setColor({0, 0, 0});
         prevBg->setOpacity(95);
@@ -708,7 +701,6 @@ protected:
         m_objLabel->setPosition({75.f, winSize.height - 178.f});
         m_mainLayer->addChild(m_objLabel);
 
-        // Cambiar entre objetos seleccionados
         auto prevBtnSpr = ButtonSprite::create("<", 26, true, "bigFont.fnt", "GJ_button_04.png", 22.f, 0.5f);
         auto prevBtn = CCMenuItemSpriteExtra::create(prevBtnSpr, this, menu_selector(RandomFillPopup::onPrevEntry));
         prevBtn->setPosition({45.f, winSize.height - 205.f});
@@ -719,7 +711,6 @@ protected:
         nextBtn->setPosition({105.f, winSize.height - 205.f});
         menu->addChild(nextBtn);
 
-        // Input ID + Anadir / Quitar objeto
         m_idInput = TextInput::create(75.f, "ID");
         m_idInput->setPosition({205.f, winSize.height - 76.f});
         m_idInput->setString("1");
@@ -735,7 +726,6 @@ protected:
         delBtn->setPosition({340.f, winSize.height - 76.f});
         menu->addChild(delBtn);
 
-        // Ajuste de porcentaje (%) del objeto actual
         m_pctLabel = CCLabelBMFont::create("Porcentaje: 50%", "bigFont.fnt");
         m_pctLabel->setScale(0.42f);
         m_pctLabel->setPosition({225.f, winSize.height - 116.f});
@@ -751,7 +741,6 @@ protected:
         pctPlus->setPosition({365.f, winSize.height - 116.f});
         menu->addChild(pctPlus);
 
-        // Espacio (Ancho x Alto) donde se colocaran los objetos
         m_areaLabel = CCLabelBMFont::create("Espacio: 300 x 150", "bigFont.fnt");
         m_areaLabel->setScale(0.4f);
         m_areaLabel->setPosition({260.f, winSize.height - 154.f});
@@ -767,7 +756,6 @@ protected:
         m_heightInput->setString("150");
         m_mainLayer->addChild(m_heightInput);
 
-        // Botones inferiores
         auto cfgSpr = ButtonSprite::create(tr("Ajustes", "Settings"), 85, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.55f);
         auto cfgBtn = CCMenuItemSpriteExtra::create(cfgSpr, this, menu_selector(RandomFillPopup::onOpenSettings));
         cfgBtn->setPosition({winSize.width / 2.f - 75.f, 28.f});
@@ -980,13 +968,13 @@ class $modify(AUEditorUI, EditorUI) {
         return true;
     }
 
-    void keyDown(enumKeyCodes key) {
+    void keyDown(enumKeyCodes key, double timestamp) {
         auto kb = CCDirector::sharedDirector()->getKeyboardDispatcher();
         if (key == KEY_M && kb && kb->getAltKeyPressed()) {
             RandomFillPopup::create(m_editorLayer)->show();
             return;
         }
-        EditorUI::keyDown(key);
+        EditorUI::keyDown(key, timestamp);
     }
 
     void onOpenRandomFillBtn(CCObject*) {
