@@ -6,11 +6,11 @@
 		"mac": "2.2091",
 		"ios": "2.2091"
 	},
-	"id": "artemis13.gradiantifull",
-	"name": "GradiantiFull",
+	"id": "artemis13.artemis13_utils",
+	"name": "Artemis13 utils",
 	"version": "v1.0.0",
 	"developer": "Artemis13",
-	"description": "Full customizable gradients for Icon Color 1, Color 2, and Glow/Lines.",
+	"description": "Custom icon gradients in Garage and level completion post editor/confirm button in the Editor.",
 	"dependencies": {
 		"geode.node-ids": ">=v1.20.0"
 	}
