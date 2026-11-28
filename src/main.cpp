@@ -476,19 +476,6 @@ class $modify(GFPlayerObject, PlayerObject) {
         applyGradientToSprite(m_iconGlow, g_config.lines);
     }
 
-    void updatePlayerRobotFrame(int frame) {
-        PlayerObject::updatePlayerRobotFrame(frame);
-        if (m_robotSprite) {
-            applyGradientToSprite(m_robotSprite->m_paSprite, g_config.col1);
-        }
-        applyGradientToSprite(m_iconGlow, g_config.lines);
-    }
-
-    void updatePlayerSpiderFrame(int frame) {
-        PlayerObject::updatePlayerSpiderFrame(frame);
-        applyGradientToSprite(m_iconGlow, g_config.lines);
-    }
-
     void updatePlayerSwingFrame(int frame) {
         PlayerObject::updatePlayerSwingFrame(frame);
         applyGradientToSprite(m_iconSprite, g_config.col1);
