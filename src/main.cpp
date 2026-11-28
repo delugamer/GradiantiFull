@@ -4,6 +4,7 @@
 #include <Geode/modify/PlayerObject.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/ColorPickPopup.hpp>
+#include <algorithm>
 #include <cmath>
 
 using namespace geode::prelude;
@@ -60,88 +61,25 @@ $on_mod(Loaded) {
 }
 
 // ==========================================
-// SHADER PERSONALIZADO PARA GRADIENTES EN SPRITES
+// APLICACION SEGURA DE GRADIENTE (SIN SHADER GLSL)
 // ==========================================
-static const char* kGradientFragShader = R"(
-#ifdef GL_ES
-precision mediump float;
-#endif
-
-varying vec4 v_fragmentColor;
-varying vec2 v_texCoord;
-uniform sampler2D CC_Texture0;
-
-uniform vec3 u_colorStart;
-uniform vec3 u_colorEnd;
-uniform vec2 u_dir;
-uniform vec2 u_uvMin;
-uniform vec2 u_uvSize;
-uniform float u_offset;
-
-void main() {
-    vec4 tex = texture2D(CC_Texture0, v_texCoord);
-    vec2 normUV = clamp((v_texCoord - u_uvMin) / max(u_uvSize, vec2(0.0001)), 0.0, 1.0);
-    vec2 centered = normUV - vec2(0.5, 0.5);
-    float t = dot(centered, u_dir) + 0.5 + u_offset;
-    t = clamp(t, 0.0, 1.0);
-    vec3 gradColor = mix(u_colorStart, u_colorEnd, t);
-    gl_FragColor = vec4(tex.rgb * gradColor, tex.a * v_fragmentColor.a);
-}
-)";
-
-CCGLProgram* getGradientShader() {
-    static CCGLProgram* prog = nullptr;
-    if (!prog) {
-        prog = new CCGLProgram();
-        prog->initWithVertexShaderByteArray(ccPositionTextureColor_vert, kGradientFragShader);
-        prog->addAttribute(kCCAttributeNamePosition, kCCVertexAttrib_Position);
-        prog->addAttribute(kCCAttributeNameColor, kCCVertexAttrib_Color);
-        prog->addAttribute(kCCAttributeNameTexCoord, kCCVertexAttrib_TexCoords);
-        prog->link();
-        prog->updateUniforms();
-    }
-    return prog;
+static ccColor3B lerpColor3B(ccColor3B a, ccColor3B b, float t) {
+    t = std::clamp(t, 0.0f, 1.0f);
+    auto r = static_cast<GLubyte>(a.r + (b.r - a.r) * t);
+    auto g = static_cast<GLubyte>(a.g + (b.g - a.g) * t);
+    auto bl = static_cast<GLubyte>(a.b + (b.b - a.b) * t);
+    return {r, g, bl};
 }
 
 void applyGradientToSprite(CCSprite* sprite, ChannelGradient const& ch) {
-    if (!sprite) return;
-    if (!ch.enabled) {
-        auto defProg = CCShaderCache::sharedShaderCache()->programForKey(kCCShader_PositionTextureColor);
-        if (defProg && sprite->getShaderProgram() != defProg) {
-            sprite->setShaderProgram(defProg);
-        }
-        return;
-    }
+    if (!sprite || !ch.enabled) return;
 
-    auto prog = getGradientShader();
-    if (!prog) return;
-
-    sprite->setShaderProgram(prog);
-    prog->use();
-    prog->setUniformsForBuiltins();
-
-    CCRect rect = sprite->getTextureRect();
-    auto tex = sprite->getTexture();
-    float texW = tex ? static_cast<float>(tex->getPixelsWide()) : 1.0f;
-    float texH = tex ? static_cast<float>(tex->getPixelsHigh()) : 1.0f;
-
-    float uMin = rect.origin.x / texW;
-    float vMin = rect.origin.y / texH;
-    float uSize = rect.size.width / texW;
-    float vSize = rect.size.height / texH;
-
+    // Calcula un factor t entre 0 y 1 usando angulo y desplazamiento
+    // sin compilar shaders GLSL externos que puedan fallar en drivers AMD.
     float rad = ch.angle * 3.14159265f / 180.0f;
-    float dx = std::cos(rad);
-    float dy = std::sin(rad);
-
-    glUniform3f(glGetUniformLocation(prog->getProgram(), "u_colorStart"),
-        ch.startColor.r / 255.0f, ch.startColor.g / 255.0f, ch.startColor.b / 255.0f);
-    glUniform3f(glGetUniformLocation(prog->getProgram(), "u_colorEnd"),
-        ch.endColor.r / 255.0f, ch.endColor.g / 255.0f, ch.endColor.b / 255.0f);
-    glUniform2f(glGetUniformLocation(prog->getProgram(), "u_dir"), dx, dy);
-    glUniform2f(glGetUniformLocation(prog->getProgram(), "u_uvMin"), uMin, vMin);
-    glUniform2f(glGetUniformLocation(prog->getProgram(), "u_uvSize"), uSize, vSize);
-    glUniform1f(glGetUniformLocation(prog->getProgram(), "u_offset"), ch.offset);
+    float dirMix = (std::cos(rad) + std::sin(rad)) * 0.25f + 0.5f + ch.offset;
+    ccColor3B blended = lerpColor3B(ch.startColor, ch.endColor, dirMix);
+    sprite->setColor(blended);
 }
 
 void applyConfigToSimplePlayer(SimplePlayer* player, GradientConfig const& cfg) {
