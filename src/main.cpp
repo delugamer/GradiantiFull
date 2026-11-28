@@ -2,28 +2,30 @@
 #include <Geode/modify/GJGarageLayer.hpp>
 #include <Geode/modify/SimplePlayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
+#include <Geode/modify/EditorUI.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/ColorPickPopup.hpp>
+#include <Geode/ui/TextInput.hpp>
 #include <algorithm>
 #include <cmath>
 
 using namespace geode::prelude;
 
 // ==========================================
-// ESTRUCTURA Y CONFIGURACION DE GRADIENTES
+// 1. GRADIENTES DE ICONOS (ARTEMIS13 UTILS)
 // ==========================================
 struct ChannelGradient {
     bool enabled = false;
     ccColor3B startColor = {255, 0, 128};
     ccColor3B endColor = {0, 220, 255};
-    float angle = 90.0f;     // 0 a 360 grados
-    float offset = 0.0f;     // -0.5 a 0.5
+    float angle = 90.0f;
+    float offset = 0.0f;
 };
 
 struct GradientConfig {
     ChannelGradient col1;
     ChannelGradient col2;
-    ChannelGradient lines;   // Glow / Contorno / Lineas
+    ChannelGradient lines;
 };
 
 static GradientConfig g_config;
@@ -60,9 +62,6 @@ $on_mod(Loaded) {
     loadGradientConfig();
 }
 
-// ==========================================
-// APLICACION SEGURA DE GRADIENTE (SIN SHADER GLSL)
-// ==========================================
 static ccColor3B lerpColor3B(ccColor3B a, ccColor3B b, float t) {
     t = std::clamp(t, 0.0f, 1.0f);
     auto r = static_cast<GLubyte>(a.r + (b.r - a.r) * t);
@@ -73,13 +72,9 @@ static ccColor3B lerpColor3B(ccColor3B a, ccColor3B b, float t) {
 
 void applyGradientToSprite(CCSprite* sprite, ChannelGradient const& ch) {
     if (!sprite || !ch.enabled) return;
-
-    // Calcula un factor t entre 0 y 1 usando angulo y desplazamiento
-    // sin compilar shaders GLSL externos que puedan fallar en drivers AMD.
     float rad = ch.angle * 3.14159265f / 180.0f;
     float dirMix = (std::cos(rad) + std::sin(rad)) * 0.25f + 0.5f + ch.offset;
-    ccColor3B blended = lerpColor3B(ch.startColor, ch.endColor, dirMix);
-    sprite->setColor(blended);
+    sprite->setColor(lerpColor3B(ch.startColor, ch.endColor, dirMix));
 }
 
 void applyConfigToSimplePlayer(SimplePlayer* player, GradientConfig const& cfg) {
@@ -90,12 +85,9 @@ void applyConfigToSimplePlayer(SimplePlayer* player, GradientConfig const& cfg) 
     applyGradientToSprite(player->m_detailSprite, cfg.lines);
 }
 
-// ==========================================
-// POPUP DE PERSONALIZACION: GRADIANTIFULL
-// ==========================================
 class GradiantiFullPopup : public geode::Popup {
 protected:
-    int m_activeTab = 0; // 0 = Color 1, 1 = Color 2, 2 = Lineas/Glow
+    int m_activeTab = 0;
     SimplePlayer* m_previewPlayer = nullptr;
     CCMenuItemToggler* m_enableToggle = nullptr;
     CCSprite* m_startColorSpr = nullptr;
@@ -115,21 +107,11 @@ protected:
     void refreshUI() {
         auto& ch = currentChannel();
 
-        if (m_enableToggle) {
-            m_enableToggle->toggle(ch.enabled);
-        }
-        if (m_startColorSpr) {
-            m_startColorSpr->setColor(ch.startColor);
-        }
-        if (m_endColorSpr) {
-            m_endColorSpr->setColor(ch.endColor);
-        }
-        if (m_angleSlider) {
-            m_angleSlider->setValue(ch.angle / 360.0f);
-        }
-        if (m_offsetSlider) {
-            m_offsetSlider->setValue(ch.offset + 0.5f);
-        }
+        if (m_enableToggle) m_enableToggle->toggle(ch.enabled);
+        if (m_startColorSpr) m_startColorSpr->setColor(ch.startColor);
+        if (m_endColorSpr) m_endColorSpr->setColor(ch.endColor);
+        if (m_angleSlider) m_angleSlider->setValue(ch.angle / 360.0f);
+        if (m_offsetSlider) m_offsetSlider->setValue(ch.offset + 0.5f);
         if (m_angleLabel) {
             m_angleLabel->setString(fmt::format("Angulo: {} deg", static_cast<int>(ch.angle)).c_str());
         }
@@ -211,15 +193,13 @@ protected:
 
     bool init() override {
         if (!Popup::init(400.f, 275.f)) return false;
-
-        this->setTitle("GradiantiFull - por Artemis13");
+        this->setTitle("Artemis13 utils - Gradientes");
 
         auto winSize = m_mainLayer->getContentSize();
         auto menu = CCMenu::create();
         menu->setPosition({0, 0});
         m_mainLayer->addChild(menu);
 
-        // Pestanas: Color 1, Color 2, Lineas/Glow
         const char* tabNames[3] = {"Color 1", "Color 2", "Lineas / Glow"};
         for (int i = 0; i < 3; ++i) {
             auto spr = ButtonSprite::create(tabNames[i], 85, true, "goldFont.fnt", "GJ_button_04.png", 26.f, 0.6f);
@@ -230,7 +210,6 @@ protected:
             m_tabButtons.push_back(btn);
         }
 
-        // Vista previa del icono a la izquierda
         auto previewBg = CCScale9Sprite::create("square02b_001.png");
         previewBg->setColor({0, 0, 0});
         previewBg->setOpacity(95);
@@ -250,10 +229,8 @@ protected:
         prevText->setPosition({72.f, winSize.height / 2.f - 58.f});
         m_mainLayer->addChild(prevText);
 
-        // Panel derecho de controles
         float rightX = 255.f;
 
-        // Activar gradiente en esta capa
         m_enableToggle = CCMenuItemToggler::createWithStandardSprites(
             this, menu_selector(GradiantiFullPopup::onToggleEnable), 0.75f
         );
@@ -266,7 +243,6 @@ protected:
         enableLbl->setPosition({180.f, winSize.height - 92.f});
         m_mainLayer->addChild(enableLbl);
 
-        // Boton Color Inicio
         m_startColorSpr = CCSprite::createWithSpriteFrameName("GJ_colorBtn_001.png");
         m_startColorSpr->setScale(0.75f);
         auto startBtn = CCMenuItemSpriteExtra::create(m_startColorSpr, this, menu_selector(GradiantiFullPopup::onPickStartColor));
@@ -278,13 +254,11 @@ protected:
         startLbl->setPosition({175.f, winSize.height - 152.f});
         m_mainLayer->addChild(startLbl);
 
-        // Boton Invertir Colores
         auto swapSpr = ButtonSprite::create("<->", 35, true, "bigFont.fnt", "GJ_button_05.png", 24.f, 0.5f);
         auto swapBtn = CCMenuItemSpriteExtra::create(swapSpr, this, menu_selector(GradiantiFullPopup::onSwapColors));
         swapBtn->setPosition({245.f, winSize.height - 130.f});
         menu->addChild(swapBtn);
 
-        // Boton Color Fin
         m_endColorSpr = CCSprite::createWithSpriteFrameName("GJ_colorBtn_001.png");
         m_endColorSpr->setScale(0.75f);
         auto endBtn = CCMenuItemSpriteExtra::create(m_endColorSpr, this, menu_selector(GradiantiFullPopup::onPickEndColor));
@@ -296,7 +270,6 @@ protected:
         endLbl->setPosition({315.f, winSize.height - 152.f});
         m_mainLayer->addChild(endLbl);
 
-        // Slider Angulo
         m_angleLabel = CCLabelBMFont::create("Angulo: 90 deg", "bigFont.fnt");
         m_angleLabel->setScale(0.38f);
         m_angleLabel->setPosition({rightX, winSize.height - 174.f});
@@ -306,7 +279,6 @@ protected:
         m_angleSlider->setPosition({rightX, winSize.height - 190.f});
         m_mainLayer->addChild(m_angleSlider);
 
-        // Slider Desplazamiento
         m_offsetLabel = CCLabelBMFont::create("Desplazamiento: 0.00", "bigFont.fnt");
         m_offsetLabel->setScale(0.38f);
         m_offsetLabel->setPosition({rightX, winSize.height - 212.f});
@@ -316,7 +288,6 @@ protected:
         m_offsetSlider->setPosition({rightX, winSize.height - 228.f});
         m_mainLayer->addChild(m_offsetSlider);
 
-        // Boton Aplicar y Guardar
         auto saveSpr = ButtonSprite::create("Aplicar y Guardar", 130, true, "goldFont.fnt", "GJ_button_01.png", 28.f, 0.65f);
         auto saveBtn = CCMenuItemSpriteExtra::create(saveSpr, this, menu_selector(GradiantiFullPopup::onSaveAndClose));
         saveBtn->setPosition({winSize.width / 2.f, 24.f});
@@ -339,7 +310,103 @@ public:
 };
 
 // ==========================================
-// HOOKS EN EL JUEGO (GARAGE, SIMPLEPLAYER, PLAYER)
+// 2. VENTANA DE CONFIRMACION / EDICION DE POST EN EDITOR
+// ==========================================
+class LevelPostConfirmPopup : public geode::Popup {
+protected:
+    TextInput* m_messageInput = nullptr;
+    CCLabelBMFont* m_counterLabel = nullptr;
+    std::string m_defaultText;
+
+    void updateCounter() {
+        if (!m_messageInput || !m_counterLabel) return;
+        std::string txt = m_messageInput->getString();
+        m_counterLabel->setString(fmt::format("Caracteres: {}/140", txt.size()).c_str());
+    }
+
+    void onResetText(CCObject*) {
+        if (m_messageInput) {
+            m_messageInput->setString(m_defaultText);
+            updateCounter();
+        }
+    }
+
+    void onConfirmPost(CCObject* sender) {
+        if (!m_messageInput) return;
+        std::string finalMsg = m_messageInput->getString();
+        if (finalMsg.size() > 140) {
+            finalMsg = finalMsg.substr(0, 140);
+        }
+        clipboard::write(finalMsg);
+        Notification::create("Post confirmado y copiado para tu perfil!", NotificationIcon::Success)->show();
+        this->onClose(sender);
+    }
+
+    bool init(std::string const& levelName, int levelId, std::string const& creatorName, int attempts, int jumps) {
+        if (!Popup::init(380.f, 220.f)) return false;
+        this->setTitle("Confirmar Post de Nivel");
+
+        auto winSize = m_mainLayer->getContentSize();
+        std::string creator = creatorName.empty() ? "Yo" : creatorName;
+        m_defaultText = fmt::format(
+            "Me pase {} (ID:{}) por {} | Int:{} Saltos:{}",
+            levelName, levelId, creator, attempts, jumps
+        );
+        if (m_defaultText.size() > 140) {
+            m_defaultText = m_defaultText.substr(0, 140);
+        }
+
+        auto infoLbl = CCLabelBMFont::create("Revisa o modifica el mensaje antes de confirmar:", "bigFont.fnt");
+        infoLbl->setScale(0.36f);
+        infoLbl->setPosition({winSize.width / 2.f, winSize.height - 52.f});
+        m_mainLayer->addChild(infoLbl);
+
+        m_messageInput = TextInput::create(330.f, "Escribe tu mensaje...");
+        m_messageInput->setPosition({winSize.width / 2.f, winSize.height - 96.f});
+        m_messageInput->setString(m_defaultText);
+        m_messageInput->setMaxCharCount(140);
+        m_messageInput->setCallback([this](std::string const&) {
+            updateCounter();
+        });
+        m_mainLayer->addChild(m_messageInput);
+
+        m_counterLabel = CCLabelBMFont::create("Caracteres: 0/140", "goldFont.fnt");
+        m_counterLabel->setScale(0.45f);
+        m_counterLabel->setPosition({winSize.width / 2.f, winSize.height - 132.f});
+        m_mainLayer->addChild(m_counterLabel);
+        updateCounter();
+
+        auto menu = CCMenu::create();
+        menu->setPosition({0, 0});
+        m_mainLayer->addChild(menu);
+
+        auto resetSpr = ButtonSprite::create("Restaurar", 90, true, "bigFont.fnt", "GJ_button_05.png", 26.f, 0.55f);
+        auto resetBtn = CCMenuItemSpriteExtra::create(resetSpr, this, menu_selector(LevelPostConfirmPopup::onResetText));
+        resetBtn->setPosition({winSize.width / 2.f - 65.f, 34.f});
+        menu->addChild(resetBtn);
+
+        auto confirmSpr = ButtonSprite::create("Confirmar", 105, true, "goldFont.fnt", "GJ_button_01.png", 26.f, 0.6f);
+        auto confirmBtn = CCMenuItemSpriteExtra::create(confirmSpr, this, menu_selector(LevelPostConfirmPopup::onConfirmPost));
+        confirmBtn->setPosition({winSize.width / 2.f + 65.f, 34.f});
+        menu->addChild(confirmBtn);
+
+        return true;
+    }
+
+public:
+    static LevelPostConfirmPopup* create(std::string const& levelName, int levelId, std::string const& creatorName, int attempts, int jumps) {
+        auto ret = new LevelPostConfirmPopup();
+        if (ret && ret->init(levelName, levelId, creatorName, attempts, jumps)) {
+            ret->autorelease();
+            return ret;
+        }
+        delete ret;
+        return nullptr;
+    }
+};
+
+// ==========================================
+// 3. HOOKS EN GARAGE, SIMPLEPLAYER, PLAYER Y EDITOR
 // ==========================================
 class $modify(GFGarageLayer, GJGarageLayer) {
     bool init() {
@@ -351,7 +418,7 @@ class $modify(GFGarageLayer, GJGarageLayer) {
         auto btn = CCMenuItemSpriteExtra::create(
             btnSpr, this, menu_selector(GFGarageLayer::onOpenGradiantiFull)
         );
-        btn->setID("gradiantifull-btn"_spr);
+        btn->setID("artemis13-gradients-btn"_spr);
 
         if (auto shardsMenu = this->getChildByID("shards-menu")) {
             shardsMenu->addChild(btn);
@@ -419,5 +486,43 @@ class $modify(GFPlayerObject, PlayerObject) {
         applyGradientToSprite(m_iconSprite, g_config.col1);
         applyGradientToSprite(m_iconSpriteSecondary, g_config.col2);
         applyGradientToSprite(m_iconGlow, g_config.lines);
+    }
+};
+
+class $modify(AULevelEditorUI, EditorUI) {
+    bool init(LevelEditorLayer* editorLayer) {
+        if (!EditorUI::init(editorLayer)) return false;
+
+        auto btnSpr = ButtonSprite::create("Post", 40, true, "bigFont.fnt", "GJ_button_01.png", 26.f, 0.55f);
+        auto btn = CCMenuItemSpriteExtra::create(
+            btnSpr, this, menu_selector(AULevelEditorUI::onOpenPostConfirm)
+        );
+        btn->setID("artemis13-editor-post-btn"_spr);
+
+        auto menu = CCMenu::create();
+        menu->setPosition({48.f, CCDirector::sharedDirector()->getWinSize().height - 45.f});
+        menu->addChild(btn);
+        this->addChild(menu);
+
+        return true;
+    }
+
+    void onOpenPostConfirm(CCObject*) {
+        std::string levelName = "Nivel";
+        int levelId = 0;
+        std::string creatorName = "";
+        int attempts = 0;
+        int jumps = 0;
+
+        if (m_editorLayer && m_editorLayer->m_level) {
+            auto lvl = m_editorLayer->m_level;
+            levelName = lvl->m_levelName;
+            levelId = lvl->m_levelID.value();
+            creatorName = lvl->m_creatorName;
+            attempts = lvl->m_attempts.value();
+            jumps = lvl->m_jumps.value();
+        }
+
+        LevelPostConfirmPopup::create(levelName, levelId, creatorName, attempts, jumps)->show();
     }
 };
