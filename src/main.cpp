@@ -675,7 +675,7 @@ protected:
         this->onClose(sender);
     }
 
-    bool init(LevelEditorLayer* editorLayer) override {
+    bool init(LevelEditorLayer* editorLayer)  {
         m_editorLayer = editorLayer;
         if (!Popup::init(420.f, 290.f)) return false;
         this->setTitle("RandomFill - Artemis13 utils");
